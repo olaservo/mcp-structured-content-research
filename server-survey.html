@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>content vs structuredContent — what MCP servers put on the wire</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="page stack variants variants-server" data-gap="lg">
+
+      <header class="stack" data-gap="sm">
+        <div class="eyebrow">MCP tool results · server-side field-emission survey</div>
+        <h1>What MCP servers actually put on the wire</h1>
+        <div class="cluster" data-gap="xs">
+          <span class="chip" data-variant="a">A · content only, JSON text</span>
+          <span class="chip" data-variant="b">B · content only, rendered text</span>
+          <span class="chip" data-variant="c">C · dual-write</span>
+          <span class="chip" data-variant="d">D · schema declared, dropped</span>
+        </div>
+      </header>
+
+      <p class="lede">The companion to the <a href="client-survey.md">client survey</a>. That one asked what <em>clients</em> forward to the model; this one asks what <em>servers</em> actually emit. The <a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools#tool-result">MCP spec</a> gives a tool result two places for data — unstructured <code>content</code> and a <code>structuredContent</code> object. For tools with an <a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools#output-schema"><code>outputSchema</code></a>, servers <strong>MUST</strong> populate <code>structuredContent</code> — and <strong>SHOULD</strong> also mirror it into a <code>content</code> text block for backwards compatibility. We read 22 popular servers' tool-result code at a pinned SHA to see what they put on the wire.</p>
+
+      <!-- KPI strip -->
+      <section class="section">
+        <div class="auto-grid" style="--grid-min: 160px">
+          <article class="card stat-card stack" data-gap="xs" data-variant="a" data-accent>
+            <span class="stat-value">8</span>
+            <span class="caption">content only, JSON text</span>
+            <span class="muted">structure survives only as reparseable text — no schema, no <code>structuredContent</code></span>
+          </article>
+          <article class="card stat-card stack" data-gap="xs" data-variant="b" data-accent>
+            <span class="stat-value">10</span>
+            <span class="caption">content only, rendered text</span>
+            <span class="muted">structure discarded into prose/markdown/YAML</span>
+          </article>
+          <article class="card stat-card stack" data-gap="xs" data-variant="c" data-accent>
+            <span class="stat-value">3</span>
+            <span class="caption">dual-write</span>
+            <span class="muted"><code>structuredContent</code> + a <code>content</code> mirror reach the client</span>
+          </article>
+          <article class="card stat-card stack" data-gap="xs" data-variant="d" data-accent>
+            <span class="stat-value">1</span>
+            <span class="caption">schema declared, dropped</span>
+            <span class="muted"><code>outputSchema</code> authored, then stripped on the wire</span>
+          </article>
+        </div>
+      </section>
+
+      <hr class="rule" style="margin: 0">
+
+      <!-- §1 DEMO -->
+      <section class="section stack" data-gap="lg">
+        <div class="section-head">
+          <h2>The same data, four wire shapes</h2>
+        </div>
+        <p>Take one tool that returns a dataset — ~250 rows × 9 fields. Here is the same payload as the four variants put it on the wire.</p>
+
+        <div class="auto-grid" style="--grid-min: 320px">
+          <article class="card stack" data-gap="sm" data-variant="a" data-accent>
+            <div class="cluster" data-justify="between"><span class="badge" data-variant="a">Server Variant A</span><span class="caption">content only, JSON text</span></div>
+            <p>The rows are <code>JSON.stringify</code>'d into one text block. A client can reparse it, but there is no schema and no <code>structuredContent</code>.</p>
+            <pre class="code-block" data-wrap="true"><code>{ "content": [ { "type": "text", "text": "[{\"id\":\"row-0001\", … 249 more}]" } ] }</code></pre>
+          </article>
+
+          <article class="card stack" data-gap="sm" data-variant="b" data-accent>
+            <div class="cluster" data-justify="between"><span class="badge" data-variant="b">Server Variant B</span><span class="caption">content only, rendered text</span></div>
+            <p>The rows are flattened to prose/markdown/YAML. The structure is gone &mdash; only a rendering survives.</p>
+            <pre class="code-block" data-wrap="true"><code>{ "content": [ { "type": "text", "text": "Acme Corp — Enterprise — $48.2M — 1200 staff\n… 249 more" } ] }</code></pre>
+          </article>
+
+          <article class="card stack" data-gap="sm" data-variant="c" data-accent>
+            <div class="cluster" data-justify="between"><span class="badge" data-variant="c">Server Variant C</span><span class="caption">dual-write</span></div>
+            <p><code>structuredContent</code> carries the typed rows; <code>content</code> carries a mirror. Schema-aware clients get data; legacy clients still get text.</p>
+            <pre class="code-block" data-wrap="true"><code>{
+  "content": [
+    { "type": "text", "text": "```json\n{\"rows\":[ … ]}\n```" },   // mirror (Apify fences it)
+    { "type": "text", "text": "250 accounts; top by revenue: Acme Corp" }  // narrative
+  ],
+  "structuredContent": { "rows": [ { … same ~250 × 9 … } ] }
+}</code></pre>
+          </article>
+
+          <article class="card stack" data-gap="sm" data-variant="d" data-accent>
+            <div class="cluster" data-justify="between"><span class="badge" data-variant="d">Server Variant D</span><span class="caption">schema declared, dropped</span></div>
+            <p>The tool authors an <code>outputSchema</code>, but the wrapper strips it from <code>tools/list</code> and ships content-only JSON &mdash; the type-safety work never reaches the wire.</p>
+            <pre class="code-block" data-wrap="true"><code>// outputSchema declared in code · absent from tools/list · no structuredContent on the wire
+{ "content": [ { "type": "text", "text": "{\"rows\":[ … ]}" } ] }</code></pre>
+          </article>
+        </div>
+
+        <div class="callout" data-tone="success">
+          <span class="callout-label">The shape that travels best</span>
+          <p>Variant&nbsp;C, done leanly: keep <code>content</code> a concise, model-useful summary and put the bulk payload in <code>structuredContent</code> (large or binary blobs behind a resource). That satisfies the <code>outputSchema</code> contract, still hands content-only clients something readable, and avoids shipping the full dataset twice. Apify's full duplication does dump it twice; <strong>Desktop Commander's summary-in-<code>content</code> + data-in-<code>structuredContent</code> split is the better template.</strong></p>
+        </div>
+      </section>
+
+      <hr class="rule" style="margin: 0">
+
+      <!-- §2 SURVEY -->
+      <section class="section stack" data-gap="lg">
+        <div class="section-head">
+          <h2>Twenty-two servers, four variants</h2>
+        </div>
+        <p>Each row was verified by reading the server's tool-result construction at a pinned SHA — each server name links to its repo at that commit. The set is a representative slice of the June-2026 popularity leaderboard plus three widely-installed servers (context7, browser-use, tavily) — each row chosen to show a distinct way of handling the two fields. Open-source servers only.</p>
+        <p class="caption">Last updated <time datetime="2026-06-02">2026-06-02</time> ·
+          <a href="https://github.com/olaservo/mcp-sep-2200-research/commits/main">commit history</a></p>
+        <div class="numeric-table-wrap">
+          <table class="numeric-table">
+            <thead>
+              <tr><th>Server</th><th>What's on the wire</th><th>Server Variant</th><th>SDK / framework</th></tr>
+            </thead>
+            <tbody>
+              <!-- Variant A -->
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/github/github-mcp-server/tree/7e79ae9">github-mcp-server</a></td>                <td class="note" data-label="On the wire">content only, <code>JSON.stringify</code>'d via <code>MarshalledTextResult</code> <span class="subtle">no tool declares OutputSchema; csv_output.go explicitly nils StructuredContent</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">official go-sdk v1.6.1</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/makenotion/notion-mcp-server/tree/e79f35f">notion-mcp-server</a></td>                <td class="note" data-label="On the wire">content only, <code>JSON.stringify(response.data)</code> <span class="subtle">OpenAPI returnSchema parsed but never surfaced as outputSchema</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">TS-SDK 1.25</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/ahujasid/blender-mcp/tree/7636d13">blender-mcp</a></td>                <td class="note" data-label="On the wire">content only, <code>json.dumps(result, indent=2)</code> in text <span class="subtle">every tool typed -&gt; str, so FastMCP derives no schema</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">FastMCP</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/co-browser/browser-use-mcp-server/tree/a9864a4">browser-use-mcp-server</a></td>                <td class="note" data-label="On the wire">content only, <code>json.dumps</code> inside a legacy <code>list[TextContent]</code> <span class="subtle">pre-2025-06-18 lowlevel @server.call_tool shape</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">lowlevel <code>mcp.server</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/stripe/agent-toolkit/tree/38cc559">agent-toolkit</a> <span class="subtle">Stripe</span></td>                <td class="note" data-label="On the wire">content only, upstream JSON as text <span class="subtle">4-arg this.tool() has no outputSchema slot; proxy drops the upstream schema; throws on error</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">TS-SDK 1.17</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/firecrawl/firecrawl-mcp-server/tree/01e3b8a">firecrawl-mcp-server</a></td>                <td class="note" data-label="On the wire">content only, <code>asText = JSON.stringify(data, null, 2)</code> <span class="subtle">the firecrawl-fastmcp fork gives authors no structuredContent channel at all</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">firecrawl-fastmcp</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/cloudflare/mcp-server-cloudflare/tree/f625075">mcp-server-cloudflare</a></td>                <td class="note" data-label="On the wire">content only, <code>JSON.stringify(...)</code> via a shared <code>accountTool</code> helper <span class="subtle">~12 monorepo apps share one content-only helper</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">TS-SDK (custom wrapper)</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/CoplayDev/unity-mcp/tree/2d2bdc5">unity-mcp</a></td>                <td class="note" data-label="On the wire">content only, a <code>dict</code> auto-stringified to JSON <span class="subtle">handlers return dict; FastMCP wraps it as text</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">FastMCP</td>
+              </tr>
+
+              <!-- Variant B -->
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/GLips/Figma-Context-MCP/tree/82a89ef">Figma-Context-MCP</a></td>                <td class="note" data-label="On the wire">content only, <strong>YAML</strong> (default <code>outputFormat: yaml</code>) <span class="subtle">content treated as a model-facing text channel, not serialized data</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">TS-SDK 1.29</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/tavily-ai/tavily-mcp/tree/fc09f6e">tavily-mcp</a></td>                <td class="note" data-label="On the wire">content only, <code>Title:/URL:/Content:</code> prose <span class="subtle">the API returns rich JSON (scores, raw_content) but formatResults flattens it before the wire</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">raw <code>Server</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/upstash/context7/tree/eb57986">context7</a></td>                <td class="note" data-label="On the wire">content only, rendered docs (markdown/prose) <span class="subtle">appropriate here: the text is the product</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">TS-SDK <code>registerTool</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/oraios/serena/tree/8a54795">serena</a></td>                <td class="note" data-label="On the wire">content only, mostly <code>-&gt; str</code> text <span class="subtle">tools registered manually so FastMCP derives no schema; some diagnostics JSON-stringified into text</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">FastMCP (manual registration)</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/antvis/mcp-server-chart/tree/3317809">mcp-server-chart</a></td>                <td class="note" data-label="On the wire">content only, a chart <strong>URL</strong> in text <span class="subtle">routes the chart spec through _meta.spec instead of structuredContent (a misuse)</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">raw <code>Server</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/21st-dev/magic-mcp/tree/b07bc9d">magic-mcp</a></td>                <td class="note" data-label="On the wire">content only, markdown (UI component code) <span class="subtle">BaseTool.execute's return type is content-only by construction</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">TS-SDK <code>registerTool</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/Pimzino/spec-workflow-mcp/tree/b63e6cd">spec-workflow-mcp</a></td>                <td class="note" data-label="On the wire">content only, a Toon-encoded struct as text <span class="subtle">toMCPResponse serializes the ToolResponse object into one text block</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">TS-SDK <code>setRequestHandler</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/microsoft/playwright-mcp/tree/3201718">playwright-mcp</a></td>                <td class="note" data-label="On the wire">content only, markdown accessibility snapshots <span class="subtle">thin shim; the tool code now lives in playwright-core upstream</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">custom <code>defineTool</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/getsentry/sentry-mcp/tree/e16047f">sentry-mcp</a></td>                <td class="note" data-label="On the wire">content only, markdown narrative <span class="subtle">the test client has a dead hasStructuredContent check the server never satisfies</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="SDK">TS-SDK <code>defineTool</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/exa-labs/exa-mcp-server/tree/ad888a1">exa-mcp-server</a></td>                <td class="note" data-label="On the wire">split — <code>web_search_exa</code> → prose; <code>web_search_advanced_exa</code> → <code>JSON.stringify</code>; both attach a content-block <code>_meta.searchTime</code> <span class="subtle">two conventions in one repo</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="b">B</span> <span class="badge" data-variant="a">A</span></td>
+                <td data-label="SDK">TS-SDK 1.12 (5-arg)</td>
+              </tr>
+
+              <!-- Variant C -->
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/apify/actors-mcp-server/tree/171d61a">actors-mcp-server</a> <span class="subtle">Apify</span></td>                <td class="note" data-label="On the wire"><strong>structuredContent + content</strong> <span class="subtle">content[0] a fenced ```json mirror, content[1] a narrative; outputSchema on ~every tool — the full-duplication gold standard</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="c">C</span></td>
+                <td data-label="SDK">TS-SDK 1.29 (raw <code>Server</code>)</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/wonderwhy-er/DesktopCommanderMCP/tree/673111c">DesktopCommanderMCP</a></td>                <td class="note" data-label="On the wire"><strong>structuredContent + content</strong> <span class="subtle">content kept a text summary "for broad host compatibility"; structuredContent carries file/preview data for a UI widget — leaner than full duplication</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="c">C</span></td>
+                <td data-label="SDK">TS-SDK <code>setRequestHandler</code></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/getsentry/XcodeBuildMCP/tree/2266589">XcodeBuildMCP</a></td>                <td class="note" data-label="On the wire"><strong>structuredContent + content</strong> <span class="subtle">a render session emits a typed StructuredOutputEnvelope (schema + version) alongside text/image content</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="c">C</span></td>
+                <td data-label="SDK">TS-SDK <code>registerTool</code></td>
+              </tr>
+
+              <!-- Variant D -->
+              <tr>
+                <td class="entity" data-label="Server"><a href="https://github.com/supabase-community/supabase-mcp/tree/da182d6">supabase-mcp</a></td>                <td class="note" data-label="On the wire">content only, <code>JSON.stringify(result)</code> <span class="subtle">every DB tool declares a Zod outputSchema (required by the wrapper's types), but @supabase/mcp-utils drops it from tools/list and never emits structuredContent; the README tells clients to "fall back to parsing JSON from content"</span></td>
+                <td data-label="Server Variant"><span class="badge" data-variant="d">D</span></td>
+                <td data-label="SDK">custom <code>@supabase/mcp-utils</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout" data-tone="info">
+          <span class="callout-label">Cross-cutting notes</span>
+          <ul class="insight-list" data-tone="info">
+            <li><div><strong><code>_meta</code>-as-payload misuse</strong> — antvis/mcp-server-chart routes the chart spec through <code>_meta.spec</code>; exa attaches <code>_meta.searchTime</code> to a content block. Per spec, <code>_meta</code> is for protocol metadata, not tool payload.</div></li>
+            <li><div><strong>Wrappers decide the wire shape</strong> — the firecrawl-fastmcp fork and <code>@supabase/mcp-utils</code> both prevent or drop <code>structuredContent</code> <em>regardless</em> of whether the underlying SDK supports it.</div></li>
+            <li><div><strong>SDKs disagree on the mirror</strong> — the Go SDK writes a byte-identical mirror when <code>Content</code> is nil; Python pretty-prints (<code>indent=2</code>), so its text mirror is <em>not</em> byte-identical to <code>structuredContent</code>; the TypeScript SDK does not auto-mirror at all — it only validates that <code>structuredContent</code> is present when an <code>outputSchema</code> was declared.</div></li>
+            <li><div><strong>The three dual-writers do it for rendering</strong> — Apify fences JSON for the model; Desktop Commander and XcodeBuild emit <code>structuredContent</code> to drive UI/preview widgets — none adopted it purely to satisfy SEP-2200.</div></li>
+          </ul>
+        </div>
+      </section>
+
+      <hr class="rule" style="margin: 0">
+
+      <!-- FINDING -->
+      <section class="section stack" data-gap="sm">
+        <div class="section-head">
+          <h2>The finding</h2>
+        </div>
+        <div class="callout" data-tone="warning">
+          <p>The popular-server ecosystem is overwhelmingly content-only: <strong>18 of 22</strong> surveyed servers never put <code>structuredContent</code> on the wire. Only three dual-write &mdash; and a common claim that <strong>Apify is the lone dual-writer turns out to be wrong</strong>: Desktop Commander and XcodeBuild do too. But all three do it to feed UI / preview rendering, not to satisfy SEP-2200 &mdash; which only reinforces that <code>structuredContent</code> today is pulled by UI use-cases, not by general structured-output conformance. Supabase is the cautionary case: it authors a Zod <code>outputSchema</code> on every database tool, then a custom wrapper drops both the schema and the structured field on the way out.</p>
+          <p>The bottleneck is adoption and wrapper ergonomics, not SDK capability &mdash; TypeScript, Python and Go SDKs have all supported <code>structuredContent</code> since the 2025-06-18 revision. And this is the server-side mirror of the <a href="client-survey.md">client survey</a>: because most clients forward only <code>content</code> to the model, servers rationally pour everything into <code>content</code>. The two surveys describe the same degenerate equilibrium from opposite ends.</p>
+        </div>
+      </section>
+
+    </main>
+  </body>
+</html>

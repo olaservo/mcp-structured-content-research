@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>content vs structuredContent — what MCP clients do with tool results</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="page stack variants variants-client" data-gap="lg">
+
+      <header class="stack" data-gap="sm">
+        <div class="eyebrow">MCP tool results · field-visibility survey</div>
+        <h1>What MCP clients actually do with tool results</h1>
+        <div class="cluster" data-gap="xs">
+          <span class="chip" data-variant="a">A · content only</span>
+          <span class="chip" data-variant="b">B · structuredContent first</span>
+          <span class="chip" data-variant="c">C · forward both</span>
+          <span class="chip" data-variant="d">D · fallback</span>
+        </div>
+      </header>
+
+      <p class="lede">The companion to the <a href="server-survey.md">server survey</a>. That one asks what <em>servers</em> put on the wire; this one asks what <em>clients</em> forward to the model. The <a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools#tool-result">MCP spec</a> gives a tool result two places for data — unstructured <code>content</code> and a <code>structuredContent</code> object. For tools with an <a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools#output-schema"><code>outputSchema</code></a>, servers <strong>MUST</strong> populate <code>structuredContent</code> — and <strong>SHOULD</strong> also duplicate it into a <code>content</code> text block for backwards compatibility. What a client then forwards to the model is left open — hence this survey.</p>
+
+      <!-- KPI strip -->
+      <section class="section">
+        <div class="auto-grid" style="--grid-min: 160px">
+          <article class="card stat-card stack" data-gap="xs" data-variant="a" data-accent>
+            <span class="stat-value">10</span>
+            <span class="caption">content only</span>
+            <span class="muted"><code>structuredContent</code> never reaches the model</span>
+          </article>
+          <article class="card stat-card stack" data-gap="xs" data-variant="b" data-accent>
+            <span class="stat-value">4</span>
+            <span class="caption">structuredContent first</span>
+            <span class="muted"><code>content</code> text dropped when structured is present</span>
+          </article>
+          <article class="card stat-card stack" data-gap="xs" data-variant="c" data-accent>
+            <span class="stat-value">4</span>
+            <span class="caption">forward both</span>
+            <span class="muted">whole envelope serialized — payload lands in context twice</span>
+          </article>
+          <article class="card stat-card stack" data-gap="xs" data-variant="d" data-accent>
+            <span class="stat-value">1</span>
+            <span class="caption">Fallback</span>
+            <span class="muted">content, falling back to structuredContent</span>
+          </article>
+        </div>
+      </section>
+
+      <hr class="rule" style="margin: 0">
+
+      <!-- §1 DEMO -->
+      <section class="section stack" data-gap="lg">
+        <div class="section-head">
+          <h2>The same tool result, handled four ways</h2>
+        </div>
+        <p>Take one tool that returns a dataset. Because it declares an <code>outputSchema</code>, it <em>must</em> populate <code>structuredContent</code> — and it also serializes the rows into <code>content</code>, so the payload sits in <em>both</em> fields. Here is the one response — then what each variant forwards to the model.</p>
+
+        <article class="card stack" data-gap="sm">
+          <div class="card-head">
+            <div class="card-titles">
+              <h3 class="card-title">One server response</h3>
+              <p class="card-sub">a dataset-returning tool · ~250 rows × 9 fields</p>
+            </div>
+          </div>
+          <pre class="code-block" data-wrap="true"><code>{
+  "content": [
+    { "type": "text",
+      "text": "[{\"id\":\"row-0001\",\"name\":\"Acme Corp\",\"category\":\"Enterprise\",
+        \"revenue\":48200000,\"headcount\":1200,\"ageMonths\":31,\"score\":78,
+        \"openTickets\":4,\"nps\":62}, … 249 more ]" }
+  ],
+  "structuredContent": { "rows": [ { … same ~250 × 9 … } ] }   // identical payload
+}</code></pre>
+        </article>
+
+        <div class="auto-grid" style="--grid-min: 240px">
+          <article class="card stack" data-gap="sm" data-variant="a" data-accent>
+            <div class="cluster" data-justify="between"><span class="badge" data-variant="a">Client Variant A</span><span class="caption">content only</span></div>
+            <p>Model receives the <code>content</code> text &mdash; the full ~250-row string. <code>structuredContent</code> is never sent.</p>
+            <div class="cluster" data-gap="xs">
+              <span class="chip">strands</span><span class="chip">agent-framework&middot;py</span><span class="chip">cline</span><span class="chip">crewAI +tools</span><span class="chip">deepagents</span><span class="chip">gemini-cli</span><span class="chip">goose*</span><span class="chip">LibreChat</span><span class="chip">Roo-Code</span><span class="chip">zed</span>
+            </div>
+          </article>
+
+          <article class="card stack" data-gap="sm" data-variant="b" data-accent>
+            <div class="cluster" data-justify="between"><span class="badge" data-variant="b">Client Variant B</span><span class="caption">structuredContent first</span></div>
+            <p>Model receives <code>JSON.stringify(structuredContent)</code>. The <code>content</code> text is dropped.</p>
+            <div class="cluster" data-gap="xs">
+              <span class="chip">codex*</span><span class="chip">fast-agent</span><span class="chip">mastra</span><span class="chip">VS Code*</span>
+            </div>
+          </article>
+
+          <article class="card stack" data-gap="sm" data-variant="c" data-accent>
+            <div class="cluster" data-justify="between"><span class="badge" data-variant="c">Client Variant C</span><span class="caption">forward both</span></div>
+            <p>Model receives <strong>both</strong> <code>content</code> and <code>structuredContent</code> &mdash; the dataset lands <strong>twice</strong>.</p>
+            <div class="cluster" data-gap="xs">
+              <span class="chip">adk-python</span><span class="chip">agent-framework&middot;net</span><span class="chip">kilocode</span><span class="chip">opencode</span>
+            </div>
+          </article>
+
+          <article class="card stack" data-gap="sm" data-variant="d" data-accent>
+            <div class="cluster" data-justify="between"><span class="badge" data-variant="d">Client Variant D</span><span class="caption">fallback</span></div>
+            <p>Both present &rarr; <strong>both forwarded</strong>; <code>structuredContent</code> substitutes only when <code>content</code> is empty. For this response, still a double dump.</p>
+            <div class="cluster" data-gap="xs">
+              <span class="chip">hermes-agent</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="callout" data-tone="success">
+          <span class="callout-label">The shape that survives every variant</span>
+          <p>Keep <code>content</code> a concise, model-useful summary and put the bulk dataset in <code>structuredContent</code> (large or binary blobs behind a resource). The <code>outputSchema</code> contract is still satisfied, Variant&nbsp;A still gets something readable, and no variant dumps the full dataset into the model.</p>
+        </div>
+      </section>
+
+      <hr class="rule" style="margin: 0">
+
+      <!-- §3 SURVEY -->
+      <section class="section stack" data-gap="lg">
+        <div class="section-head">
+          <h2>Nineteen clients, four variants</h2>
+        </div>
+        <p>Each row was verified by reading the client's tool-result handling at a pinned SHA — each client name links to its repo at that commit. Open-source clients only: the conversion is checked against source, so closed-source agents are out of scope.</p>
+        <p class="caption">Last updated <time datetime="2026-06-02">2026-06-02</time> ·
+          <a href="https://github.com/olaservo/mcp-sep-2200-research/commits/main">commit history</a></p>
+        <p class="caption">19 rows across 18 projects — agent-framework is counted twice (Python → Variant&nbsp;A, .NET → Variant&nbsp;C).</p>
+        <div class="numeric-table-wrap">
+          <table class="numeric-table">
+            <thead>
+              <tr><th>Client</th><th>What reaches the model</th><th>Client Variant</th><th>Related links / PRs</th></tr>
+            </thead>
+            <tbody>
+              <!-- Variant A -->
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/strands-agents/sdk-python/tree/dd7b41de">strands</a></td>                <td class="note" data-label="Reaches model">content only <span class="subtle">structuredContent kept as a separate field on the result for hooks/programmatic access; not forwarded to the model (providers serialize only content)</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/strands-agents/sdk-python/pull/528">#528</a></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/microsoft/agent-framework/tree/edcc7866">agent-framework</a> <span class="subtle">Python</span></td>                <td class="note" data-label="Reaches model">content only at top level <span class="subtle">structuredContent read only for embedded blocks; code mode reuses the same parser</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/microsoft/agent-framework/issues/3313">#3313</a> · <a href="https://github.com/microsoft/agent-framework/pull/4763">#4763</a></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/cline/cline/tree/31a118fc">cline</a></td>                <td class="note" data-label="Reaches model">content text/images only <span class="subtle">empty → "(No response)"; no structuredContent read</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs">—</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/crewAIInc/crewAI/tree/5cdc420c">crewAI</a> <span class="subtle">+ <a href="https://github.com/crewAIInc/crewAI-tools/tree/62f4d7ef">crewAI-tools</a></span></td>                <td class="note" data-label="Reaches model">content[0].text only <span class="subtle">crewAI-tools delegates the same content-only path via mcpadapt</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs">—</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/langchain-ai/deepagents/tree/1906af98">deepagents</a></td>                <td class="note" data-label="Reaches model">content only <span class="subtle">structuredContent → LangChain artifact (tooling, not the model)</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs">—</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/google-gemini/gemini-cli/tree/01391407">gemini-cli</a></td>                <td class="note" data-label="Reaches model">content only <span class="subtle">reverse shim backfills content from structuredContent; never sends sC to the model</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/google-gemini/gemini-cli/pull/27045">#27045</a></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/aaif-goose/goose/tree/13f7be2e">goose</a></td>                <td class="note" data-label="Reaches model">conversational: content only <span class="subtle">code-mode TS sandbox prefers structuredContent — two paths, one client</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span> <span class="badge" data-variant="b">B</span></td>
+                <td data-label="Related links / PRs">—</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/danny-avila/LibreChat/tree/e3cc2a9c">LibreChat</a></td>                <td class="note" data-label="Reaches model">content only <span class="subtle">empty → "(No response)"; PTC code paths decided in external @librechat/agents</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/danny-avila/LibreChat/issues/8447">#8447</a></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/RooCodeInc/Roo-Code/tree/b867ec91">Roo-Code</a></td>                <td class="note" data-label="Reaches model">content text/images only <span class="subtle">empty → "(No response)"</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs">—</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/zed-industries/zed/tree/876ec5a8">zed</a></td>                <td class="note" data-label="Reaches model">content only <span class="subtle">structuredContent deserialized then discarded on the model path</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="a">A</span></td>
+                <td data-label="Related links / PRs">—</td>
+              </tr>
+
+              <!-- Variant B -->
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/openai/codex/tree/cdde711f">codex</a></td>                <td class="note" data-label="Reaches model">structuredContent as whole body if present, else content <span class="subtle">code-mode runtime/TS sandbox hands the whole result (both) — a second path</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/openai/codex/issues/10334">#10334</a> · <a href="https://github.com/openai/codex/pull/2594">#2594</a></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/evalstate/fast-agent/tree/dc2a8617">fast-agent</a></td>                <td class="note" data-label="Reaches model">compact JSON of structuredContent replaces text, else content</td>
+                <td data-label="Client Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/evalstate/fast-agent/pull/703">#703</a></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/mastra-ai/mastra/tree/4517213d">mastra</a></td>                <td class="note" data-label="Reaches model">structuredContent alone if present, else whole envelope <span class="subtle">execute_typescript code mode inherits the same wrapper</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/mastra-ai/mastra/issues/10430">#10430</a></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/microsoft/vscode/tree/c6baf764">VS Code</a> <span class="subtle">+ <a href="https://github.com/microsoft/vscode-copilot-chat/tree/5863f5a7">Copilot Chat</a></span></td>                <td class="note" data-label="Reaches model">JSON.stringify(structuredContent), dropping content text; else content <span class="subtle">a separate agentHost/Claude path forwards both; copilot-chat inherits, no own conversion</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="b">B</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/microsoft/vscode/issues/290063">#290063</a></td>
+              </tr>
+
+              <!-- Variant C -->
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/google/adk-python/tree/4006fe40">adk-python</a></td>                <td class="note" data-label="Reaches model">entire CallToolResult dict (model_dump) — both fields <span class="subtle">generic dump, no field-specific logic</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="c">C</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/google/adk-python/discussions/3893">#3893</a></td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/microsoft/agent-framework/tree/edcc7866">agent-framework</a> <span class="subtle">.NET</span></td>                <td class="note" data-label="Reaches model">whole result serialized — both fields <span class="subtle">delegated to the .NET MCP SDK; same project as the Variant-A Python binding</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="c">C</span></td>
+                <td data-label="Related links / PRs">—</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/Kilo-Org/kilocode/tree/ad908e28">kilocode</a></td>                <td class="note" data-label="Reaches model">raw CallToolResult → AI SDK — both fields <span class="subtle">delegated</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="c">C</span></td>
+                <td data-label="Related links / PRs">—</td>
+              </tr>
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/anomalyco/opencode/tree/8f2afba7">opencode</a></td>                <td class="note" data-label="Reaches model">whole CallToolResult JSON.stringify'd — both fields <span class="subtle">incidental, no field-specific logic</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="c">C</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/anomalyco/opencode/issues/27263">#27263</a> · <a href="https://github.com/anomalyco/opencode/issues/28567">#28567</a></td>
+              </tr>
+
+              <!-- Variant D -->
+              <tr>
+                <td class="entity" data-label="Client"><a href="https://github.com/NousResearch/hermes-agent/tree/1044d9f2">hermes-agent</a></td>                <td class="note" data-label="Reaches model">both when both present; structuredContent if content empty; else content <span class="subtle">closest to SEP-2200's fallback — yet still double-dumps this response</span></td>
+                <td data-label="Client Variant"><span class="badge" data-variant="d">D</span></td>
+                <td data-label="Related links / PRs"><a href="https://github.com/NousResearch/hermes-agent/issues/7043">#7043</a> · <a href="https://github.com/NousResearch/hermes-agent/pull/7118">#7118</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout" data-tone="info">
+          <span class="callout-label">Split-path clients</span>
+          <ul class="insight-list" data-tone="info">
+            <li><div><strong>goose</strong> — conversational replies use <code>content</code>; the code-mode TS sandbox prefers <code>structuredContent</code>.</div></li>
+            <li><div><strong>codex</strong> — conversational prefers <code>structuredContent</code> alone; the code-mode sandbox gets the whole result (both fields).</div></li>
+            <li><div><strong>VS Code</strong> — the LanguageModelTool path serializes <code>structuredContent</code> and drops content text; a separate agentHost/Claude path forwards both.</div></li>
+            <li><div><strong>agent-framework</strong> — same project, two bindings, two variants: Python is content-only (A), .NET forwards both (C).</div></li>
+          </ul>
+        </div>
+      </section>
+
+      <hr class="rule" style="margin: 0">
+
+      <!-- FINDING -->
+      <section class="section stack" data-gap="sm">
+        <div class="section-head">
+          <h2>The finding</h2>
+        </div>
+        <div class="callout" data-tone="warning">
+          <p>The duplication isn't author sloppiness &mdash; it's structurally forced. Per the spec, a tool that declares an <code>outputSchema</code> <strong>must</strong> return <code>structuredContent</code> conforming to it. Yet the Variant&nbsp;A majority (10 of 19) forwards only <code>content</code> to the model &mdash; so anything the model needs to read has to live in <code>content</code> too. Declare an output schema and write for the dominant client, and the same payload lands in <strong>both</strong> fields by construction &mdash; the dump in &sect;1. The flooding is a rational response to client fragmentation, not a mistake.</p>
+        </div>
+      </section>
+
+    </main>
+  </body>
+</html>
