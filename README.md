@@ -1,5 +1,10 @@
 # mcp-sep-2200-research
 
+> 📂 These surveys are also collected in the research hub:
+> [olaservo/research-hub → mcp/structured-content](https://github.com/olaservo/research-hub/tree/main/mcp/structured-content),
+> and published as a static site at
+> [huggingface.co/spaces/olaservo/sandyland](https://huggingface.co/spaces/olaservo/sandyland).
+
 Backing repo for the **SEP-2200** investigation — `content` vs `structuredContent`
 in MCP tool results.
 
