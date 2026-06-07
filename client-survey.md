@@ -1,4 +1,4 @@
-# What MCP clients actually do with tool results
+# Structured Content vs Content: What MCP clients actually do with tool results
 
 *MCP tool results · field-visibility survey*
 
@@ -58,7 +58,7 @@ Take one tool that returns a dataset. Because it declares an `outputSchema`, it 
 
 Each row was verified by reading the client's tool-result handling at a pinned SHA — each client name links to its repo at that commit. Open-source clients only: the conversion is checked against source, so closed-source agents are out of scope.
 
-*Last updated 2026-06-02 · [commit history](https://github.com/olaservo/mcp-sep-2200-research/commits/main)*
+*Last updated 2026-06-04 · [commit history](https://github.com/olaservo/mcp-sep-2200-research/commits/main)*
 
 *19 rows across 18 projects — agent-framework is counted twice (Python → Variant A, .NET → Variant C).*
 

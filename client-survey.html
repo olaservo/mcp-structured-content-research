@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>content vs structuredContent — what MCP clients do with tool results</title>
+    <title>Structured Content vs Content: What MCP clients actually do with tool results</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
@@ -11,7 +11,7 @@
 
       <header class="stack" data-gap="sm">
         <div class="eyebrow">MCP tool results · field-visibility survey</div>
-        <h1>What MCP clients actually do with tool results</h1>
+        <h1>Structured Content vs Content: What MCP clients actually do with tool results</h1>
         <div class="cluster" data-gap="xs">
           <span class="chip" data-variant="a">A · content only</span>
           <span class="chip" data-variant="b">B · structuredContent first</span>
@@ -24,7 +24,7 @@
 
       <!-- KPI strip -->
       <section class="section">
-        <div class="auto-grid" style="--grid-min: 160px">
+        <div class="grid" data-cols="2">
           <article class="card stat-card stack" data-gap="xs" data-variant="a" data-accent>
             <span class="stat-value">10</span>
             <span class="caption">content only</span>
@@ -75,7 +75,7 @@
 }</code></pre>
         </article>
 
-        <div class="auto-grid" style="--grid-min: 240px">
+        <div class="grid" data-cols="2">
           <article class="card stack" data-gap="sm" data-variant="a" data-accent>
             <div class="cluster" data-justify="between"><span class="badge" data-variant="a">Client Variant A</span><span class="caption">content only</span></div>
             <p>Model receives the <code>content</code> text &mdash; the full ~250-row string. <code>structuredContent</code> is never sent.</p>
@@ -123,7 +123,7 @@
           <h2>Nineteen clients, four variants</h2>
         </div>
         <p>Each row was verified by reading the client's tool-result handling at a pinned SHA — each client name links to its repo at that commit. Open-source clients only: the conversion is checked against source, so closed-source agents are out of scope.</p>
-        <p class="caption">Last updated <time datetime="2026-06-02">2026-06-02</time> ·
+        <p class="caption">Last updated <time datetime="2026-06-04">2026-06-04</time> ·
           <a href="https://github.com/olaservo/mcp-sep-2200-research/commits/main">commit history</a></p>
         <p class="caption">19 rows across 18 projects — agent-framework is counted twice (Python → Variant&nbsp;A, .NET → Variant&nbsp;C).</p>
         <div class="numeric-table-wrap">

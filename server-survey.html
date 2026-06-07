@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>content vs structuredContent — what MCP servers put on the wire</title>
+    <title>Structured Content vs Content: What MCP servers actually put on the wire</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
@@ -11,7 +11,7 @@
 
       <header class="stack" data-gap="sm">
         <div class="eyebrow">MCP tool results · server-side field-emission survey</div>
-        <h1>What MCP servers actually put on the wire</h1>
+        <h1>Structured Content vs Content: What MCP servers actually put on the wire</h1>
         <div class="cluster" data-gap="xs">
           <span class="chip" data-variant="a">A · content only, JSON text</span>
           <span class="chip" data-variant="b">B · content only, rendered text</span>
@@ -24,7 +24,7 @@
 
       <!-- KPI strip -->
       <section class="section">
-        <div class="auto-grid" style="--grid-min: 160px">
+        <div class="grid" data-cols="2">
           <article class="card stat-card stack" data-gap="xs" data-variant="a" data-accent>
             <span class="stat-value">8</span>
             <span class="caption">content only, JSON text</span>
@@ -57,7 +57,7 @@
         </div>
         <p>Take one tool that returns a dataset — ~250 rows × 9 fields. Here is the same payload as the four variants put it on the wire.</p>
 
-        <div class="auto-grid" style="--grid-min: 320px">
+        <div class="grid" data-cols="2">
           <article class="card stack" data-gap="sm" data-variant="a" data-accent>
             <div class="cluster" data-justify="between"><span class="badge" data-variant="a">Server Variant A</span><span class="caption">content only, JSON text</span></div>
             <p>The rows are <code>JSON.stringify</code>'d into one text block. A client can reparse it, but there is no schema and no <code>structuredContent</code>.</p>
@@ -104,7 +104,7 @@
           <h2>Twenty-two servers, four variants</h2>
         </div>
         <p>Each row was verified by reading the server's tool-result construction at a pinned SHA — each server name links to its repo at that commit. The set is a representative slice of the June-2026 popularity leaderboard plus three widely-installed servers (context7, browser-use, tavily) — each row chosen to show a distinct way of handling the two fields. Open-source servers only.</p>
-        <p class="caption">Last updated <time datetime="2026-06-02">2026-06-02</time> ·
+        <p class="caption">Last updated <time datetime="2026-06-04">2026-06-04</time> ·
           <a href="https://github.com/olaservo/mcp-sep-2200-research/commits/main">commit history</a></p>
         <div class="numeric-table-wrap">
           <table class="numeric-table">

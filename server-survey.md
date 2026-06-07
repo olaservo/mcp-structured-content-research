@@ -1,4 +1,4 @@
-# What MCP servers actually put on the wire
+# Structured Content vs Content: What MCP servers actually put on the wire
 
 *MCP tool results · server-side `content` vs `structuredContent` survey*
 
@@ -63,7 +63,7 @@ Take one tool that returns a dataset — ~250 rows × 9 fields. Here is the same
 
 Each row was verified by reading the server's tool-result construction at a pinned SHA — each server name links to its repo at that commit. The set is a representative slice of the June-2026 popularity leaderboard plus three widely-installed servers (context7, browser-use, tavily) — each row chosen to show a distinct way of handling the two fields. Open-source servers only.
 
-*Last updated 2026-06-02 · [commit history](https://github.com/olaservo/mcp-sep-2200-research/commits/main)*
+*Last updated 2026-06-04 · [commit history](https://github.com/olaservo/mcp-sep-2200-research/commits/main)*
 
 | Server | What's on the wire | Server Variant | SDK / framework |
 |--------|--------------------|------|-----------------|

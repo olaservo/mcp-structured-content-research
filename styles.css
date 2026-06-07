@@ -34,10 +34,10 @@
   --color-gray-800: #242421;
 
   /* Semantic colors */
-  --bg: var(--color-ivory);
+  --bg: var(--color-white);
   --surface: var(--color-white);
   --surface-tint: var(--color-gray-100);
-  --surface-warm: var(--color-oat);
+  --surface-warm: var(--color-gray-100);
   --text: var(--color-slate);
   --text-muted: var(--color-gray-500);
   --text-soft: var(--color-gray-700);
@@ -83,25 +83,25 @@
 
   /* Shape */
   --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-xl: 20px;
   --radius-pill: 999px;
 
   --border: 1.5px solid var(--border-color);
   --border-thin: 1px solid var(--border-color);
 
-  --shadow-sm: 0 1px 2px rgba(20, 20, 19, 0.06);
-  --shadow-md: 0 4px 14px rgba(20, 20, 19, 0.08);
-  --shadow-lg: 0 12px 28px rgba(20, 20, 19, 0.12);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-fast: 120ms;
   --dur: 180ms;
-  --hover-y: -2px;
+  --hover-y: 0;
 
   /* Page sizing */
   --page-max: 1100px;
@@ -182,9 +182,9 @@ p {
 h1,
 h2,
 h3 {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.005em;
   line-height: var(--leading-title);
 }
 
@@ -423,19 +423,12 @@ button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--accent);
+  color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.eyebrow::before {
-  content: "";
-  width: 24px;
-  height: 1.5px;
-  background: currentColor;
 }
 
 .lede {
@@ -457,11 +450,11 @@ button {
 .stat-value {
   display: block;
   color: var(--text);
-  font-family: var(--font-serif);
-  font-size: clamp(30px, 3.2vw, 42px);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xl);
   font-variant-numeric: tabular-nums;
-  font-weight: 550;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 
@@ -507,9 +500,7 @@ button {
 
 .card[data-hover="lift"]:hover,
 .card[data-clickable]:hover {
-  transform: translateY(var(--hover-y));
-  border-color: rgba(217, 119, 87, 0.55);
-  box-shadow: var(--shadow-md);
+  border-color: var(--text-muted);
 }
 
 .card[data-clickable] {
@@ -567,19 +558,6 @@ button {
   border-color: rgba(106, 140, 175, 0.36);
 }
 
-.card[data-accent] {
-  position: relative;
-  overflow: hidden;
-}
-
-.card[data-accent]::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--accent);
-}
-
 .card-head {
   display: flex;
   align-items: center;
@@ -601,9 +579,9 @@ button {
 .card-title {
   max-width: 100%;
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-xl);
-  font-weight: 550;
+  font-weight: 600;
   line-height: var(--leading-title);
   overflow-wrap: anywhere;
 }
@@ -638,7 +616,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   white-space: nowrap;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -753,7 +731,7 @@ button {
 
 .button:hover,
 .btn:hover {
-  transform: translateY(-1px);
+  filter: brightness(0.97);
 }
 
 .button[data-variant="primary"],
@@ -891,7 +869,6 @@ button {
 }
 
 .copy-button:hover {
-  transform: translateY(-1px);
   border-color: rgba(250, 249, 245, 0.35);
   background: rgba(255, 255, 255, 0.14);
 }
@@ -1151,9 +1128,9 @@ button {
 
 .flow-title {
   margin: 0 0 var(--space-1);
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-xl);
-  font-weight: 550;
+  font-weight: 600;
   line-height: var(--leading-title);
 }
 
@@ -1560,7 +1537,7 @@ svg.flowchart {
 
 .flow-node:hover,
 .flow .node:hover {
-  transform: translateY(-1px);
+  opacity: 0.9;
 }
 
 .flow-node rect,
@@ -1617,9 +1594,7 @@ div.flow-node {
 }
 
 div.flow-node:hover {
-  transform: translateY(var(--hover-y));
-  border-color: rgba(217, 119, 87, 0.55);
-  box-shadow: var(--shadow-sm);
+  border-color: var(--text-muted);
 }
 
 div.flow-node[data-shape="term"] {
